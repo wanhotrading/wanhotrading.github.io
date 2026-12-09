@@ -98,6 +98,19 @@ function showPage(focus = false) {
     renderMinnaCourse(hash, focus);
     return;
   }
+  if (page === "phrases") {
+    if (hash === "#phrases/dec03") {
+      libraryTopic.value = "dec03";
+      phraseSearch.value = "";
+    }
+    renderLibrary();
+    renderExamples();
+  }
+  if (hash === "#practice/dec03" && (quizTopic.value !== "dec03" || round.topic !== "dec03")) {
+    quizTopic.value = "dec03";
+    updateRoundSize();
+    newRound({ first: true });
+  }
   if (focus) {
     const heading = page === "practice" ? byId("practice-title") : byId("library-title");
     heading.focus({ preventScroll: true });
@@ -266,7 +279,11 @@ function phraseCard(phrase) {
   const cantonese = make("p", "phrase-cantonese", phrase.cantonese);
   cantonese.lang = "yue-Hant";
   const clip = make("div", "phrase-foot");
-  clip.append(make("p", "phrase-clip", "Audio " + phrase.clip),
+  const source = phrase.source || "Audio " + phrase.clip;
+  const chapter = /^Chapter (\d+)$/.exec(source);
+  const reference = make(chapter ? "a" : "p", "phrase-clip", source);
+  if (chapter) reference.href = "#course/" + chapter[1];
+  clip.append(reference,
     listenButton(phrase.japanese.split("／")[0].replace(/[～（）]/g, "")));
   card.append(label, word, readingDetails(phrase.kana, phrase.romaji), english, cantonese);
   if (phrase.note) card.append(make("p", "phrase-note", phrase.note));
@@ -287,7 +304,9 @@ function renderLibrary() {
 }
 
 function renderExamples() {
-  const cards = examples.map((example) => {
+  const relevant = examples.filter(example => libraryTopic.value === "all"
+    || (example.topic ? example.topic === libraryTopic.value : libraryTopic.value !== "dec03"));
+  const cards = relevant.map((example) => {
     const card = make("article", "panel example-card");
     card.append(make("h3", "", example.title));
     for (const sentence of example.sentences) {
@@ -313,11 +332,20 @@ byId("retry-mistakes").addEventListener("click", () => {
   const onlyIds = round.answers.filter(({ correct }) => !correct).map(({ phrase }) => phrase.id);
   if (onlyIds.length) newRound({ onlyIds });
 });
-quizTopic.addEventListener("change", updateRoundSize);
+quizTopic.addEventListener("change", () => {
+  if (location.hash === "#practice/dec03" && quizTopic.value !== "dec03") {
+    history.replaceState(null, "", "#practice");
+  }
+  updateRoundSize();
+});
 quizMode.addEventListener("change", updateRoundSize);
 nextQuestion.addEventListener("click", advance);
 phraseSearch.addEventListener("input", renderLibrary);
-libraryTopic.addEventListener("change", renderLibrary);
+libraryTopic.addEventListener("change", () => {
+  history.replaceState(null, "", libraryTopic.value === "dec03" ? "#phrases/dec03" : "#phrases");
+  renderLibrary();
+  renderExamples();
+});
 for (const item of document.querySelectorAll(".site-header [data-icon]")) item.prepend(icon(item.dataset.icon));
 byId("open-progress").addEventListener("click", openProgress);
 byId("study").addEventListener("click", (event) => {
@@ -361,7 +389,5 @@ populateTopics(quizTopic);
 populateTopics(libraryTopic);
 updateRoundSize();
 renderProgress();
-renderLibrary();
-renderExamples();
 newRound({ first: true });
 showPage();
