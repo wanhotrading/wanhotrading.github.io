@@ -1,4 +1,6 @@
 import { examples, phrases, topicLabels } from "kotoba/lesson.mjs";
+import { topic as december3 } from "kotoba/recording-dec03.mjs";
+import { topic as december10 } from "kotoba/recording-dec10.mjs";
 import { availableQuestionCount, generateRound } from "kotoba/quiz.mjs";
 import { byId, make, readingDetails } from "kotoba/dom.mjs";
 import { renderMinnaCourse } from "kotoba/course-ui.mjs";
@@ -21,6 +23,7 @@ const answerOptions = byId("answer-options");
 const feedback = byId("answer-feedback");
 const nextQuestion = byId("next-question");
 const progressKey = "kotoba-practice-progress-v1";
+const recordingTopics = new Set([december3, december10]);
 
 const round = { questions: [], answers: [], position: 0, topic: "all", mode: "mixed" };
 let page = "learn";
@@ -67,7 +70,8 @@ function showPage(focus = false) {
   const readingBook = /^#course\/(?:book|\d+\/textbook)(?:\/|$)/.test(hash);
   document.body.classList.toggle("reading-book", readingBook);
   if (!readingBook) closeBookReader();
-  const route = hash.slice(1).split("/")[0];
+  const [route, topic, extra] = hash.slice(1).split("/");
+  const recordingTopic = !extra && recordingTopics.has(topic) ? topic : null;
   page = ["home", "play", "train", "course", "practice", "phrases"].includes(route) ? route : "learn";
   const lobby = page === "home" || hash === "#train";
   document.body.classList.toggle("in-lobby", lobby);
@@ -99,15 +103,15 @@ function showPage(focus = false) {
     return;
   }
   if (page === "phrases") {
-    if (hash === "#phrases/dec03") {
-      libraryTopic.value = "dec03";
+    if (recordingTopic) {
+      libraryTopic.value = recordingTopic;
       phraseSearch.value = "";
     }
     renderLibrary();
     renderExamples();
   }
-  if (hash === "#practice/dec03" && (quizTopic.value !== "dec03" || round.topic !== "dec03")) {
-    quizTopic.value = "dec03";
+  if (page === "practice" && recordingTopic && (quizTopic.value !== recordingTopic || round.topic !== recordingTopic)) {
+    quizTopic.value = recordingTopic;
     updateRoundSize();
     newRound({ first: true });
   }
@@ -304,8 +308,9 @@ function renderLibrary() {
 }
 
 function renderExamples() {
-  const relevant = examples.filter(example => libraryTopic.value === "all"
-    || (example.topic ? example.topic === libraryTopic.value : libraryTopic.value !== "dec03"));
+  const topic = libraryTopic.value;
+  const relevant = examples.filter(example => topic === "all"
+    || (example.topic ? example.topic === topic : !recordingTopics.has(topic)));
   const cards = relevant.map((example) => {
     const card = make("article", "panel example-card");
     card.append(make("h3", "", example.title));
@@ -333,8 +338,10 @@ byId("retry-mistakes").addEventListener("click", () => {
   if (onlyIds.length) newRound({ onlyIds });
 });
 quizTopic.addEventListener("change", () => {
-  if (location.hash === "#practice/dec03" && quizTopic.value !== "dec03") {
-    history.replaceState(null, "", "#practice");
+  const topic = location.hash.split("/")[1];
+  if (recordingTopics.has(topic) && quizTopic.value !== topic) {
+    const hash = recordingTopics.has(quizTopic.value) ? "#practice/" + quizTopic.value : "#practice";
+    history.replaceState(null, "", hash);
   }
   updateRoundSize();
 });
@@ -342,7 +349,8 @@ quizMode.addEventListener("change", updateRoundSize);
 nextQuestion.addEventListener("click", advance);
 phraseSearch.addEventListener("input", renderLibrary);
 libraryTopic.addEventListener("change", () => {
-  history.replaceState(null, "", libraryTopic.value === "dec03" ? "#phrases/dec03" : "#phrases");
+  const topic = libraryTopic.value;
+  history.replaceState(null, "", recordingTopics.has(topic) ? "#phrases/" + topic : "#phrases");
   renderLibrary();
   renderExamples();
 });
