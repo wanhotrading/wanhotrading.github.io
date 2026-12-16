@@ -1,3 +1,4 @@
+import { openReading } from "kotoba/reading.mjs";
 import { examples, phrases, topicLabels } from "kotoba/lesson.mjs";
 import { topic as december3 } from "kotoba/recording-dec03.mjs";
 import { topic as december10 } from "kotoba/recording-dec10.mjs";
@@ -9,7 +10,7 @@ import { portableBook } from "kotoba/book-notes.mjs";
 import { listenButton, stopJapanese } from "kotoba/pronunciation.mjs";
 import { icon } from "kotoba/icons.mjs";
 import { renderStudy } from "kotoba/path-ui.mjs";
-import { renderLobby, updateStudyHeader, openProgress } from "./study-lobby.mjs";
+import { renderDashboard, updateStudyHeader, openProgress, setupNavigation } from "kotoba/dashboard.mjs";
 import { finishFreeRound, phraseQuestion, startNextAttempt } from "kotoba/path-model.mjs";
 
 const course = byId("course");
@@ -31,7 +32,9 @@ let totals = readProgress();
 
 function populateTopics(select) {
   for (const [id, label] of Object.entries(topicLabels)) {
-    const option = make("option", "", label);
+    const short = { dec10:"10 Dec · Directions", dec03:"3 Dec · Introductions" };
+    const option = make("option", "", short[id] || label);
+    option.title = label;
     option.value = id;
     select.append(option);
   }
@@ -73,8 +76,7 @@ function showPage(focus = false) {
   const [route, topic, extra] = hash.slice(1).split("/");
   const recordingTopic = !extra && recordingTopics.has(topic) ? topic : null;
   page = ["home", "play", "train", "course", "practice", "phrases"].includes(route) ? route : "learn";
-  const lobby = page === "home" || hash === "#train";
-  document.body.classList.toggle("in-lobby", lobby);
+  document.body.dataset.page = page;
   updateStudyHeader();
   const studyView = ["home", "learn", "train", "play"].includes(page);
   const study = byId("study");
@@ -86,12 +88,12 @@ function showPage(focus = false) {
   const activeLink = page === "practice" ? "train" : page === "play" ? "learn" : page;
   for (const id of ["home", "learn", "train", "course", "phrases"]) {
     const link = byId(id + "-link");
-    if (activeLink === id) link.setAttribute("aria-current", "page");
+    if (activeLink === id && (page !== "course" || readingBook || matchMedia("(max-width: 760px)").matches)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   stopJapanese();
-  if (lobby) {
-    renderLobby(study, page === "train", focus);
+  if (page === "home") {
+    renderDashboard(study, focus);
     return;
   }
   if (studyView) {
@@ -103,8 +105,8 @@ function showPage(focus = false) {
     return;
   }
   if (page === "phrases") {
-    if (recordingTopic) {
-      libraryTopic.value = recordingTopic;
+    if (recordingTopic || (hash === "#phrases" && recordingTopics.has(libraryTopic.value))) {
+      libraryTopic.value = recordingTopic || "all";
       phraseSearch.value = "";
     }
     renderLibrary();
@@ -174,7 +176,11 @@ function renderQuestion(focus) {
     button.addEventListener("click", () => chooseAnswer(index));
     return button;
   }));
-  if (focus) heading.focus();
+  if (focus) {
+    heading.focus({preventScroll:true});
+    if (byId("round-board").getBoundingClientRect().top < 0) byId("round-board").scrollIntoView({block:"start"});
+    enter(byId("question-view"));
+  }
 }
 
 function chooseAnswer(index) {
@@ -223,6 +229,7 @@ function chooseAnswer(index) {
   nextQuestion.textContent = round.position + 1 === round.questions.length ? "See results" : "Next question";
   nextQuestion.hidden = false;
   nextQuestion.focus({ preventScroll: true });
+  nextQuestion.scrollIntoView({block:"nearest"});
 }
 
 function showResults() {
@@ -320,7 +327,9 @@ function renderExamples() {
       japanese.lang = "ja";
       const header = make("div", "sample-heading");
       header.append(japanese, listenButton(sentence.japanese));
-      text.append(header, readingDetails(null, sentence.romaji), make("p", "example-meaning", sentence.meaning));
+      const [english, chinese] = sentence.meaning.split(" ／ ");
+      text.append(header, readingDetails(null, sentence.romaji), make("p", "example-meaning", english));
+      if (chinese) { const line = make("p", "example-cantonese", chinese); line.lang="yue-Hant"; text.append(line); }
       card.append(text);
     }
     return card;
@@ -343,6 +352,7 @@ quizTopic.addEventListener("change", () => {
     const hash = recordingTopics.has(quizTopic.value) ? "#practice/" + quizTopic.value : "#practice";
     history.replaceState(null, "", hash);
   }
+  updateStudyHeader();
   updateRoundSize();
 });
 quizMode.addEventListener("change", updateRoundSize);
@@ -351,10 +361,13 @@ phraseSearch.addEventListener("input", renderLibrary);
 libraryTopic.addEventListener("change", () => {
   const topic = libraryTopic.value;
   history.replaceState(null, "", recordingTopics.has(topic) ? "#phrases/" + topic : "#phrases");
+  updateStudyHeader();
   renderLibrary();
   renderExamples();
 });
-for (const item of document.querySelectorAll(".site-header [data-icon]")) item.prepend(icon(item.dataset.icon));
+setupNavigation();
+window.addEventListener("kotoba:reward",updateStudyHeader);
+byId("open-reading").addEventListener("click", openReading);
 byId("open-progress").addEventListener("click", openProgress);
 byId("study").addEventListener("click", (event) => {
   const link = event.target.closest('a[href^="#play/"]');
@@ -366,7 +379,46 @@ document.querySelector(".skip-link").addEventListener("click", (event) => {
   event.preventDefault();
   byId("content").focus();
 });
-window.addEventListener("hashchange", () => showPage(true));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+function enter(element) {
+  if (element && !reduced.matches && element.animate) {
+    element.animate([{opacity:.52, transform:"translateY(7px)"},{opacity:1, transform:"translateY(0)"}],
+      {duration:190, easing:"cubic-bezier(.2,.8,.3,1)"});
+  }
+}
+window.addEventListener("hashchange", () => {
+  const wasReader = document.body.classList.contains("reading-book");
+  showPage(true);
+  const inReader = document.body.classList.contains("reading-book");
+  // Paging reuses the current paper, including the caret and annotation layer.
+  if (wasReader && inReader) return;
+  const current = document.querySelector("main > section:not([hidden])");
+  if (page !== "play") enter(current);
+  const tab = current?.querySelector('.course-tab[aria-current="page"]');
+  if (tab && tab.parentNode.scrollWidth > tab.parentNode.clientWidth) {
+    const rail = tab.parentNode;
+    rail.scrollLeft = tab.offsetLeft - rail.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2;
+  }
+});
+byId("reset-search").addEventListener("click", () => {
+  phraseSearch.value = "";
+  libraryTopic.value = "all";
+  libraryTopic.dispatchEvent(new Event("change"));
+  phraseSearch.focus();
+});
+document.addEventListener("pointerdown",event=>{
+  if (reduced.matches || event.button !== 0) return;
+  const hit = event.target.closest(".game-button, .button.primary, .answer-option, .game-choice, .word-tile, .listen-button, .quick-tile, .drill-tile");
+  if (!hit || hit.matches(":disabled,[aria-disabled=true]")) return;
+  const box=hit.getBoundingClientRect();
+  hit.style.setProperty("--tap-x",(event.clientX-box.left)+"px");
+  hit.style.setProperty("--tap-y",(event.clientY-box.top)+"px");
+  const spark=make("i","press-spark");
+  spark.setAttribute("aria-hidden","true");
+  hit.append(spark);
+  setTimeout(()=>spark.remove(),420);
+},{passive:true});
+
 window.addEventListener("pageshow", (event) => { if (event.persisted) showPage(); });
 window.addEventListener("storage", (event) => {
   if (event.key === "kotoba-learning-path-v1" && ["home", "learn", "train", "play"].includes(page)) showPage();
