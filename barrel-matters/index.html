@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-feed="data.json">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#060606" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Explore weekly U.S. oil inventories. Compare API and EIA releases, forecast surprises, historical trends and upcoming report dates."
+    />
+    <title>Barrel Matters — Oil inventory terminal</title>
+    <link rel="icon" type="image/png" href="./icon.png?v=6f0f1d30f2ad" />
+    <link rel="apple-touch-icon" href="./icon.png?v=6f0f1d30f2ad" />
+    <link rel="preload" href="./fonts/geist.woff2?v=6f0f1d30f2ad" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./style.css?v=6f0f1d30f2ad" />
+    <script type="module" src="./app.js?v=6f0f1d30f2ad"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to data</a>
+    <header class="masthead">
+      <div class="wrap top">
+        <a class="brand" href="#terminal" aria-label="Barrel Matters home">
+          <span class="drum"
+            ><img src="./barrel.webp?v=6f0f1d30f2ad" alt="" width="512" height="256" fetchpriority="high"
+          /></span>
+          <span class="wordmark">Barrel <span>Matters</span></span>
+          <span class="spill" aria-hidden="true"></span>
+        </a>
+        <nav aria-label="Main">
+          <a href="#terminal" data-icon="grid">Terminal</a>
+          <a href="#history" data-icon="history">History</a>
+          <a href="#calendar" data-icon="calendar">Calendar</a>
+          <a href="#sources" data-icon="layers">Sources</a>
+        </nav>
+        <div class="actions header-tools">
+          <a id="checked" href="#sources" title="View source status">Checking…</a>
+          <button
+            type="button"
+            class="square"
+            id="refresh"
+            data-icon="refresh"
+            title="Refresh data"
+            aria-label="Refresh data"
+          ></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main" tabindex="-1">
+      <div id="error" role="alert" hidden></div>
+      <div id="notice" role="status" hidden></div>
+      <div id="view">
+        <div class="loading" role="status">
+          <h1>Inventory terminal</h1>
+          <p>Loading weekly releases…</p>
+          <div class="skeleton" aria-hidden="true"></div>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to compare weekly inventory data.</noscript>
+    </main>
+    <footer class="wrap">
+      <span>Barrel Matters <i> / </i> U.S. petroleum inventories</span>
+      <div class="actions">
+        <button data-action="keys" class="link" data-icon="keyboard">Shortcuts</button>
+        <a href="#sources">Sources &amp; methodology</a>
+      </div>
+    </footer>
+    <dialog aria-labelledby="dialog-title">
+      <div id="modal"></div>
+      <button class="square" id="close" aria-label="Close" data-icon="close" autofocus></button>
+    </dialog>
+    <div id="announcement" class="sr" role="status"></div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
