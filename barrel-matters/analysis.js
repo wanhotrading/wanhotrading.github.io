@@ -1,6 +1,7 @@
 import {
   EIA,
   API,
+  WTI,
   esc,
   btn,
   icon,
@@ -17,7 +18,7 @@ import {
   numeric,
   shift,
   isStatic,
-} from "./ui.js?v=6f0f1d30f2ad"
+} from "./ui.js?v=89c650ff58b2"
 const amount = (n) => Math.abs(n).toFixed(3) + "M"
 const signed = (n) => (valid(n) ? number(n) + "M" : "—")
 const versus = (n, reference) =>
@@ -301,6 +302,7 @@ export function methodology(modal = false) {
     "<h3>Forecast surprise</h3><p>Subtract the forecast from the weekly change for that source. A positive surprise means more barrels than expected, even when stocks fell. This can suggest a looser balance. A negative surprise can suggest a tighter one. Inventory changes alone cannot predict prices.</p>" +
     "<h3>EIA − API</h3><p>The spread compares changes for the same reporting Friday. A negative value means EIA reported a smaller build or larger draw. Direction agreement measures how often the signs matched, counting only weeks with both figures.</p>" +
     "<h3>Reading the charts</h3><p>In comparisons, emerald identifies EIA and ruby identifies API. In a spread chart, emerald means EIA was higher and ruby means it was lower. Use the legend to show or hide a series. Short charts cover 12 weeks. A dash or a gap in a line means a value was unavailable.</p>" +
+    '<h3>WTI price action</h3><p>Each release is matched to the rolling NYMEX WTI crude futures series (CL=F), in U.S. dollars per barrel. Price candles are emerald for a rise and ruby for a fall. The latest completed bars are delayed. A price move after a report may reflect other news or a contract change. <button class="link" data-action="prices">How returns are measured</button></p>' +
     "<h3>Trends and history</h3><p>Four-week changes sum four consecutive weekly observations. The five-year mean compares EIA levels 52, 104, 156, 208 and 260 weeks earlier. Reported EIA changes take priority. Older changes calculated from consecutive levels can differ slightly due to rounding or revisions.</p>" +
     "<p>Market calendars are matched to official release schedules where possible. Older comparisons use the preceding Friday, checking delayed EIA releases against official history. API estimates can differ from EIA results because the surveys and methods differ.</p></div>"
   )
@@ -356,12 +358,24 @@ export function sources(state) {
         ),
       )
       .join("") +
+    ["hourly", "quarter"]
+      .map((k) =>
+        sourceRow(
+          k === "hourly" ? "WTI futures · 1h" : "WTI futures · 15m",
+          "Yahoo Finance",
+          WTI,
+          state.wti?.[k + "Checked"],
+          state.wti?.[k + "Ok"],
+        ),
+      )
+      .join("") +
     "</tbody></table></section>" +
     '<div class="description-grid"><section class="panel prose"><h2>Coverage</h2><p>Investing.com provides publicly reported API crude changes and forecasts. Trading Economics provides dated API figures for gasoline, distillates and Cushing. Its public pages cover the current and previous weeks. The terminal retains these observations as they arrive.</p>' +
     "<p>The API Weekly Statistical Bulletin is normally available to subscribers. The API schedule establishes the expected publication time. Only reported figures count as actuals.</p>" +
+    "<p>WTI uses completed, delayed futures bars. Historical comparisons require a reported figure, a dated release time and complete prices over the selected window. The timing for older releases comes from public market calendars. API times are approximate. A comparison with API requires API to precede EIA for the same reporting Friday.</p>" +
     "<h3>Updates</h3><p>" +
     (isStatic
-      ? "This site reads a published snapshot. Refresh checks for a newer copy. The snapshot updates during release windows when new figures or material corrections are available. Public sources and publication can lag."
+      ? "This site reads a published snapshot. Refresh checks for a newer copy. The collector publishes new reports, corrections and completed price bars during release windows. Public sources and publication can lag."
       : "While running, this server checks approximately every minute for 30 minutes after scheduled releases and every 30 minutes otherwise. Refresh requests another source check.") +
     "</p>" +
     "<p>The source table shows the most recent successful checks in this copy. A successful check does not guarantee a new release. All times follow New York local time.</p>" +

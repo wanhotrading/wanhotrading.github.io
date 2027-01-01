@@ -63,7 +63,10 @@ def occurrences(body, slug, now):
         actual = millions(row, "actual") if at <= now and not row.get("preliminary") else None
         forecast = millions(row, "forecast")
         if actual is not None or forecast is not None:
-            out.append({"date": at.date().isoformat(), "actual": actual, "forecast": forecast})
+            item = {"date": at.date().isoformat(), "actual": actual, "forecast": forecast}
+            if actual is not None:
+                item["at"] = at.isoformat()
+            out.append(item)
     if not any(r["actual"] is not None for r in out):
         raise ValueError("No published observations")
     return out
@@ -178,6 +181,8 @@ def assemble(state, old, feeds):
             if provider == "eia" and c.get("eiaDate") != item["date"]:
                 c.pop("eiaForecast", None)
             c[provider+"Date"] = item["date"]
+            if key in ("api", "crude") and item.get("at"):
+                c[provider+"At"] = item["at"]
             if item["forecast"] is not None:
                 c[provider+"Forecast"] = item["forecast"]
             if provider == "api" and item["actual"] is not None and c.get("apiSource") != "API":
@@ -218,7 +223,31 @@ def assemble(state, old, feeds):
                                      basis=report.get("basis", "EIA report"), eiaDate=report["release"])
             elif cell(week, k).get("eia") is not None:
                 cell(week, k)["eiaDate"] = report["release"]
-    for group in book.values():
+    schedules = {p: {row["week"]: row["at"] for row in state[p+"Calendar"]}
+                 for p in ("eia", "api")}
+    for week, group in book.items():
+        crude = group.get("crude", {})
+        for provider, calendar in schedules.items():
+            day = crude.get(provider+"Date")
+            key = provider+"At"
+            if not day or crude.get(key, "")[:10] != day:
+                crude.pop(key, None)
+            when = calendar.get(week)
+            # EIA's official times account for holiday delays. API's published
+            # schedule is approximate, so prefer a dated calendar observation.
+            if when and day == when[:10] and (provider == "eia" or key not in crude):
+                crude[key] = when
+            elif provider == "eia" and key in crude:
+                # A few historical calendar entries put a Wednesday release
+                # before EIA's standard time. Do not count pre-release trading
+                # without a matching official exception.
+                at = datetime.fromisoformat(crude[key])
+                if at.weekday() == 2 and (at.hour, at.minute) < (10, 30):
+                    crude.pop(key)
+        # Conflicting timestamps are unsuitable for a price comparison.
+        # Preserve the reported inventory figures for the weekly terminal.
+        if crude.get("apiAt") and crude.get("eiaAt") and crude["apiAt"] >= crude["eiaAt"]:
+            crude.pop("apiAt")
         for c in group.values():
             c["surprise"] = delta(c.get("eia"), c.get("eiaForecast"))
             c["apiSurprise"] = delta(c.get("api"), c.get("apiForecast"))

@@ -31,6 +31,93 @@ def check(base, browser, width, capture=None):
         latest = page.locator("#week").input_value()
         assert date.fromisoformat(latest).weekday() == 4
         layout("desktop")
+        click("a.price-strip")
+        page.wait_for_selector('nav a[href="#price"][aria-current]')
+        assert page.locator("#week").input_value() == latest
+        assert page.locator('[data-interval="60"]').get_attribute("aria-pressed") == "true"
+        assert page.locator("#pick-minutes").input_value() == "60"
+        if page.locator("#candles").count():
+            page.wait_for_selector("#candles .bars rect:first-of-type")
+            initial = page.locator("#candles .bars rect").count()
+            figures = page.locator(".move-prices").all_text_contents()
+            layout("prices")
+            for minutes in (15, 30, 120, 240, 360, 60):
+                choice = f'[data-interval="{minutes}"]'
+                if not page.locator(choice).count():
+                    continue
+                click(choice)
+                page.wait_for_selector("#candles .bars rect:first-of-type")
+                assert page.locator(choice).get_attribute("aria-pressed") == "true"
+                n = page.locator("#candles .bars rect").count()
+                assert n > 0 and (minutes < 60 or n <= initial)
+                assert page.locator(".move-prices").all_text_contents() == figures
+            page.locator("#candles").press("Home")
+            assert page.locator("#candles .price-cursor circle").count()
+            page.locator("#candles").press("ArrowRight")
+            assert page.locator("#week").input_value() == latest
+            click('[data-action="expand"]')
+            assert page.locator(".wide-price").count()
+            page.keyboard.press("Escape")
+            assert not page.locator(".wide-price").count()
+            for src in ("api", "eia"):
+                card = page.locator("#reaction-" + src)
+                if not card.is_disabled():
+                    card.click()
+                    assert card.get_attribute("aria-pressed") == "true"
+                    assert page.locator(f'[data-compare="{src}"]').get_attribute("aria-pressed") == "true"
+                    layout(src + "-focus")
+                    click('.zoom [data-zoom="week"]')
+            if page.locator('[data-zoom="overlay"]').count():
+                click('[data-zoom="overlay"]')
+                page.wait_for_selector("#overlay polyline")
+                assert page.locator("#overlay polyline").count() == 2
+                page.locator("#overlay").press("Home")
+                assert page.locator("#overlay-readout").inner_text().count("0.00%") == 2
+                page.locator("#overlay").press("End")
+                assert "+60m" in page.locator("#overlay-readout").inner_text()
+                layout("overlay")
+                click('.zoom [data-zoom="week"]')
+        page.select_option("#pick-minutes", "360")
+        assert page.locator("#pick-minutes").input_value() == "360"
+        page.select_option("#pick-minutes", "60")
+        click('[data-compare="api"]')
+        assert not page.locator('#pick-outcome option[value="gap"]').count()
+        click('[data-compare="eia"]')
+        page.select_option("#pick-outcome", "gap")
+        page.select_option("#pick-minimum", "3")
+        layout("spread")
+        page.select_option("#pick-minimum", "0")
+        page.select_option("#pick-outcome", "actual")
+        page.select_option("#pick-basis", "hour")
+        if page.locator("#study-chart").count():
+            page.wait_for_selector("#study-chart circle")
+            page.locator("#study-chart").press("Home")
+            assert page.locator("#study-readout [data-week]").count()
+            click('[data-study="paths"]')
+            page.wait_for_selector("#study-chart polyline")
+            page.locator("#study-chart").press("Home")
+            assert "+0m" in page.locator("#study-readout").inner_text()
+            layout("paths")
+            click('[data-study="table"]')
+            layout("reactions")
+            with page.expect_download() as dl:
+                click('[data-action="reactions"]')
+            text = dl.value.path().read_text()
+            assert text.count("\n") == page.locator(".price-table tbody tr").count()
+            assert "return_pct" in text
+            click(".price-table tr[data-week]")
+            assert "#price" in page.url
+            page.reload()
+            page.wait_for_selector(".price-table")
+            assert page.locator("#pick-basis").input_value() == "hour"
+            click('[data-study="scatter"]')
+            if page.locator('.price-page .week [data-action="latest"]').count():
+                click('.price-page .week [data-action="latest"]')
+        click('.intro [data-action="prices"]')
+        assert "trading minutes" in page.locator("dialog").inner_text()
+        click("#close")
+        click('nav a[href="#terminal"]')
+        page.wait_for_selector(".metrics")
         for key in ("gasoline", "distillate", "cushing", "crude"):
             click(f'.instruments [data-key="{key}"]')
             assert page.locator('.instruments [aria-pressed="true"]').get_attribute("data-key") == key
@@ -93,6 +180,7 @@ def check(base, browser, width, capture=None):
                 page.select_option("#year", index=0)
             else:
                 assert page.locator("a[href*='investing.com']").count()
+                assert page.locator("a[href*='finance.yahoo.com']").count()
             layout(name)
         click("tr[data-week]")
         page.wait_for_selector(".graph")

@@ -21,8 +21,9 @@ import {
 } from "./ui.js"
 import { spark, chartPanel } from "./graph.js"
 import { insights } from "./analysis.js"
+import { priceStrip } from "./price.js"
 
-function instruments(key) {
+export function instruments(key) {
   return (
     '<div class="instruments" role="group" aria-label="Product">' +
     Object.entries(names)
@@ -42,7 +43,7 @@ function instruments(key) {
     "</div>"
   )
 }
-function dateControl({ week, weeks }) {
+export function dateControl({ week, weeks }) {
   const idx = weeks.indexOf(week)
   let year = "",
     options = ""
@@ -351,6 +352,7 @@ export function terminal(model, enter, animate) {
     timeline(model.state) +
     "</div></div>" +
     metrics(model, animate) +
+    priceStrip(model) +
     '<div class="middle">' +
     chartPanel(model) +
     insights(model, animate) +

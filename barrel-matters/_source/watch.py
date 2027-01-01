@@ -4,6 +4,7 @@ import csv
 from datetime import date, datetime, timedelta
 import fcntl
 import market
+import wti
 import hashlib
 import html
 import io
@@ -397,7 +398,8 @@ def update(force=False):
                                      for name in ("apiCalendar", "eiaCalendar") for r in old[name])
         if last and "book" in old and not just_released and (now - last).total_seconds() < (15 if force else 60):
             return old
-        with ThreadPoolExecutor(3) as pool:
+        with ThreadPoolExecutor(4) as pool:
+            prices = pool.submit(wti.pull, now, old.get("wti", {}))
             quotes = pool.submit(market.pull, now, old)
             a = pool.submit(pull_api, now, old)
             state = {**pull_eia(now, old), **a.result(), "checked": now.isoformat()}
@@ -407,13 +409,17 @@ def update(force=False):
                 r["analysis"] = analyze(r)
                 r["id"] = digest(r)
         market.assemble(state, old, quotes.result())
+        try:
+            state["wti"] = prices.result()
+        except Exception:
+            state["wti"] = old.get("wti", {})
         save(state)
         return state
 
 
 def brief(state):
     return {k: {a:b for a,b in val.items() if a != "history"} if k in ("api","eia") else val
-            for k,val in state.items() if not k.endswith("Calendar") and k not in ("marketFeeds", "reports", "book", "urls")}
+            for k,val in state.items() if not k.endswith("Calendar") and k not in ("marketFeeds", "reports", "book", "urls", "wti")}
 
 
 if __name__ == "__main__":

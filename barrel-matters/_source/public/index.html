@@ -7,13 +7,14 @@
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Explore weekly U.S. oil inventories. Compare API and EIA releases, forecast surprises, historical trends and upcoming report dates."
+      content="Explore weekly U.S. oil inventories. Compare API and EIA surprises with WTI futures candlesticks, price reactions, historical trends and upcoming report dates."
     />
     <title>Barrel Matters — Oil inventory terminal</title>
     <link rel="icon" type="image/png" href="./icon.png" />
     <link rel="apple-touch-icon" href="./icon.png" />
     <link rel="preload" href="./fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./price.css" />
     <script type="module" src="./app.js"></script>
   </head>
   <body>
@@ -29,6 +30,9 @@
         </a>
         <nav aria-label="Main">
           <a href="#terminal" data-icon="grid">Terminal</a>
+          <a href="#price" data-icon="candles"
+            ><span>Price<span class="nav-extra"> action</span></span></a
+          >
           <a href="#history" data-icon="history">History</a>
           <a href="#calendar" data-icon="calendar">Calendar</a>
           <a href="#sources" data-icon="layers">Sources</a>

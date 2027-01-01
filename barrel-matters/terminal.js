@@ -18,11 +18,12 @@ import {
   numeric,
   seg,
   shift,
-} from "./ui.js?v=6f0f1d30f2ad"
-import { spark, chartPanel } from "./graph.js?v=6f0f1d30f2ad"
-import { insights } from "./analysis.js?v=6f0f1d30f2ad"
+} from "./ui.js?v=89c650ff58b2"
+import { spark, chartPanel } from "./graph.js?v=89c650ff58b2"
+import { insights } from "./analysis.js?v=89c650ff58b2"
+import { priceStrip } from "./price.js?v=89c650ff58b2"
 
-function instruments(key) {
+export function instruments(key) {
   return (
     '<div class="instruments" role="group" aria-label="Product">' +
     Object.entries(names)
@@ -42,7 +43,7 @@ function instruments(key) {
     "</div>"
   )
 }
-function dateControl({ week, weeks }) {
+export function dateControl({ week, weeks }) {
   const idx = weeks.indexOf(week)
   let year = "",
     options = ""
@@ -351,6 +352,7 @@ export function terminal(model, enter, animate) {
     timeline(model.state) +
     "</div></div>" +
     metrics(model, animate) +
+    priceStrip(model) +
     '<div class="middle">' +
     chartPanel(model) +
     insights(model, animate) +

@@ -1,4 +1,5 @@
-import { $, isStatic, valid, names, short, day, time, icon } from "./ui.js?v=6f0f1d30f2ad"
+import { $, isStatic, valid, names, short, day, time, icon } from "./ui.js?v=89c650ff58b2"
+import { isTape } from "./price-data.js?v=89c650ff58b2"
 
 const endpoint = document.documentElement.dataset.feed
 const storageKey = "barrel-matters.v1." + new URL(endpoint, document.baseURI).pathname
@@ -19,7 +20,8 @@ export function usable(data) {
       !data.book ||
       !data.marketFeeds ||
       !data.urls ||
-      !data.reports
+      !data.reports ||
+      !isTape(data.wti)
     )
       return false
     for (const name of ["api", "eia"]) {
@@ -38,6 +40,18 @@ export function usable(data) {
       for (const [key, r] of Object.entries(group)) {
         if (!Object.hasOwn(names, key) || !r || typeof r !== "object") return false
         if (series.some((k) => r[k] != null && !valid(r[k]))) return false
+        for (const source of ["api", "eia"]) {
+          const stamp = r[source + "At"]
+          if (
+            stamp != null &&
+            (typeof stamp !== "string" ||
+              !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d-0[45]:00$/.test(stamp) ||
+              !valid(Date.parse(stamp)) ||
+              stamp.slice(0, 10) !== r[source + "Date"] ||
+              !valid(r[source]))
+          )
+            return false
+        }
         if (
           !expected(r.gap, r.eia, r.api) ||
           !expected(r.surprise, r.eia, r.eiaForecast) ||

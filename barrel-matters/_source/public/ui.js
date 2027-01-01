@@ -1,5 +1,6 @@
 export const $ = (s) => document.querySelector(s)
 const paths = {
+  candles: "M5 3v4m0 10v4M3 7h4v10H3zM12 1v3m0 9v6M10 4h4v9h-4zM19 5v5m0 8v4m-2-12h4v8h-4z",
   history: "M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l4 2",
   left: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
@@ -48,6 +49,7 @@ export const icon = (name) =>
   '<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[name] + '"/></svg>'
 export const EIA = "https://www.eia.gov/petroleum/supply/weekly/"
 export const API = "https://www.api.org/energy-insights/statistics/wsb"
+export const WTI = "https://finance.yahoo.com/quote/CL%3DF/history/"
 export const names = {
   crude: "Commercial crude",
   gasoline: "Gasoline",
@@ -75,6 +77,7 @@ export const esc = (s) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;")
 const providers = new Set([
+  "finance.yahoo.com",
   "www.eia.gov",
   "ir.eia.gov",
   "www.api.org",

@@ -7,14 +7,15 @@
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Explore weekly U.S. oil inventories. Compare API and EIA releases, forecast surprises, historical trends and upcoming report dates."
+      content="Explore weekly U.S. oil inventories. Compare API and EIA surprises with WTI futures candlesticks, price reactions, historical trends and upcoming report dates."
     />
     <title>Barrel Matters — Oil inventory terminal</title>
-    <link rel="icon" type="image/png" href="./icon.png?v=6f0f1d30f2ad" />
-    <link rel="apple-touch-icon" href="./icon.png?v=6f0f1d30f2ad" />
-    <link rel="preload" href="./fonts/geist.woff2?v=6f0f1d30f2ad" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./style.css?v=6f0f1d30f2ad" />
-    <script type="module" src="./app.js?v=6f0f1d30f2ad"></script>
+    <link rel="icon" type="image/png" href="./icon.png?v=89c650ff58b2" />
+    <link rel="apple-touch-icon" href="./icon.png?v=89c650ff58b2" />
+    <link rel="preload" href="./fonts/geist.woff2?v=89c650ff58b2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./style.css?v=89c650ff58b2" />
+    <link rel="stylesheet" href="./price.css?v=89c650ff58b2" />
+    <script type="module" src="./app.js?v=89c650ff58b2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to data</a>
@@ -22,13 +23,16 @@
       <div class="wrap top">
         <a class="brand" href="#terminal" aria-label="Barrel Matters home">
           <span class="drum"
-            ><img src="./barrel.webp?v=6f0f1d30f2ad" alt="" width="512" height="256" fetchpriority="high"
+            ><img src="./barrel.webp?v=89c650ff58b2" alt="" width="512" height="256" fetchpriority="high"
           /></span>
           <span class="wordmark">Barrel <span>Matters</span></span>
           <span class="spill" aria-hidden="true"></span>
         </a>
         <nav aria-label="Main">
           <a href="#terminal" data-icon="grid">Terminal</a>
+          <a href="#price" data-icon="candles"
+            ><span>Price<span class="nav-extra"> action</span></span></a
+          >
           <a href="#history" data-icon="history">History</a>
           <a href="#calendar" data-icon="calendar">Calendar</a>
           <a href="#sources" data-icon="layers">Sources</a>

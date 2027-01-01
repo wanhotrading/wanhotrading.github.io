@@ -10,6 +10,7 @@ import subprocess
 
 import watch
 import web
+import wti
 
 BRANCH = "gh-pages"
 
@@ -37,6 +38,13 @@ def verify_public(data, previous=None):
                     raise ValueError(f"Missing previously published {key} {field} for {w}")
     if not set(previous["reports"]) <= set(data["reports"]):
         raise ValueError("Historical releases would be lost")
+    cutoff = datetime.fromisoformat(data["checked"]).timestamp() - wti.HISTORY_DAYS*86400
+    for resolution in wti.RESOLUTIONS:
+        prior = previous.get("wti", {}).get(resolution, [])
+        new = data.get("wti", {}).get(resolution, [])
+        keep = {row[0] for row in prior if row[0] >= cutoff}
+        if keep.difference(row[0] for row in new):
+            raise ValueError("Previously displayed WTI observations would be lost")
 
 
 def assets():
@@ -82,7 +90,9 @@ def gh(args, payload=None):
 
 
 def meaningful(data):
-    return {k: data[k] for k in ("book", "reports", "apiCalendar", "eiaCalendar", "urls")}
+    base = {k: data[k] for k in ("book", "reports", "apiCalendar", "eiaCalendar", "urls")}
+    base["wti"] = {k: data.get("wti", {}).get(k, []) for k in wti.RESOLUTIONS}
+    return base
 
 
 def sync(repo, state, *, branch=BRANCH, folder=""):
@@ -93,9 +103,19 @@ def sync(repo, state, *, branch=BRANCH, folder=""):
     data = web.snapshot(state)
     path = f"repos/{repo}/contents/" + (folder+"/" if folder else "") + "data.json"
     current = gh([path+"?ref="+branch])
-    if current.get("encoding") != "base64" or current.get("type") != "file":
+    if current.get("type") != "file":
         raise ValueError("Cannot verify the published snapshot")
-    previous = json.loads(base64.b64decode(current["content"]))
+    if current.get("encoding") == "base64":
+        previous = json.loads(base64.b64decode(current["content"]))
+    elif current.get("encoding") == "none" and current.get("size", 0) > 1_000_000:
+        # Contents API omits base64 payloads over 1 MB. Read the immutable blob
+        # identified by the same SHA that protects the conditional write.
+        blob = gh([f"repos/{repo}/git/blobs/{current['sha']}"])
+        if blob.get("sha") != current["sha"] or blob.get("encoding") != "base64":
+            raise ValueError("Cannot verify the published blob")
+        previous = json.loads(base64.b64decode(blob["content"]))
+    else:
+        raise ValueError("Cannot verify the published snapshot")
     verify_public(data, previous)
     if meaningful(previous) == meaningful(data):
         return False
@@ -103,7 +123,7 @@ def sync(repo, state, *, branch=BRANCH, folder=""):
         raise ValueError("No successful checks available for publication")
     # A concurrent publisher invalidates the SHA, so an older writer cannot win.
     gh(["--method", "PUT", path], {
-        "message": "Update weekly inventory comparisons and calendar",
+        "message": "Refresh Barrel Matters inventories, calendar and WTI reactions",
         "branch": branch,
         "sha": current["sha"],
         "content": base64.b64encode(web.encode(data)).decode("ascii"),

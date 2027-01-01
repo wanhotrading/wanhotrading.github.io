@@ -1,12 +1,12 @@
 @font-face {
   font-family: Geist;
-  src: url("./fonts/geist.woff2?v=6f0f1d30f2ad") format("woff2");
+  src: url("./fonts/geist.woff2?v=89c650ff58b2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: "Geist Mono";
-  src: url("./fonts/geist-mono.woff2?v=6f0f1d30f2ad") format("woff2");
+  src: url("./fonts/geist-mono.woff2?v=89c650ff58b2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -312,7 +312,7 @@ b {
   position: absolute;
   height: 100%;
   inset: 0 -3px 0 calc(var(--size) * 1.13 - 0.5px);
-  background: url("./barrel.webp?v=6f0f1d30f2ad") right center/230% 100% no-repeat;
+  background: url("./barrel.webp?v=89c650ff58b2") right center/230% 100% no-repeat;
   z-index: -1;
   pointer-events: none;
   transform-origin: left;

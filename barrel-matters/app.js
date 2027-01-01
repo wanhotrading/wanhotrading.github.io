@@ -1,15 +1,47 @@
-import { $, icon, valid, day, shift, mean, title, names, isStatic } from "./ui.js?v=6f0f1d30f2ad"
-import { drawChart, toggleSeries } from "./graph.js?v=6f0f1d30f2ad"
-import { connect } from "./feed.js?v=6f0f1d30f2ad"
-import { terminal, timeline, historyPage, exportRows, calendar } from "./terminal.js?v=6f0f1d30f2ad"
-import { report, sources, methodology, shortcuts } from "./analysis.js?v=6f0f1d30f2ad"
+import { $, icon, valid, day, shift, mean, title, names, isStatic } from "./ui.js?v=89c650ff58b2"
+import { drawChart, toggleSeries } from "./graph.js?v=89c650ff58b2"
+import { connect } from "./feed.js?v=89c650ff58b2"
+import {
+  terminal,
+  timeline,
+  historyPage,
+  exportRows,
+  calendar,
+  instruments,
+  dateControl,
+} from "./terminal.js?v=89c650ff58b2"
+import { pricePage, priceGuide, downloadReactions } from "./price.js?v=89c650ff58b2"
+import { priceModel, durations, windows, thresholds } from "./price-data.js?v=89c650ff58b2"
+import { mountPrices } from "./price-chart.js?v=89c650ff58b2"
+import { report, sources, methodology, shortcuts } from "./analysis.js?v=89c650ff58b2"
 
 document
   .querySelectorAll("[data-icon]")
   .forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)))
 const view = $("#view"),
   dialog = $("dialog")
+const priceDefaults = {
+  interval: 60,
+  minutes: 60,
+  basis: "release",
+  priceSource: "eia",
+  outcome: "surprise",
+  zoom: "week",
+  study: "scatter",
+  minimum: 0,
+}
+const priceOptions = {
+  interval: Object.keys(durations),
+  minutes: Object.keys(windows),
+  basis: ["release", "hour"],
+  priceSource: ["eia", "api"],
+  outcome: ["surprise", "actual", "gap"],
+  zoom: ["week", "api", "eia", "overlay"],
+  study: ["scatter", "paths", "table"],
+  minimum: Object.keys(thresholds),
+}
 const ui = {
+  ...priceDefaults,
   key: "crude",
   selected: "",
   period: 26,
@@ -29,18 +61,27 @@ let state,
   nextEvent = Infinity
 function route() {
   const name = location.hash.slice(1).split("?")[0]
-  return ["history", "calendar", "sources"].includes(name) ? name : "terminal"
+  return ["history", "calendar", "sources", "price"].includes(name) ? name : "terminal"
+}
+function setPrice(key, value) {
+  if (!Object.hasOwn(priceOptions, key) || !priceOptions[key].includes(value)) return
+  ui[key] = typeof priceDefaults[key] === "number" ? +value : value
+  if (ui.priceSource === "api" && ui.outcome === "gap") ui.outcome = "surprise"
 }
 function readLink() {
   const params = new URLSearchParams(location.hash.split("?")[1])
   if (Object.hasOwn(names, params.get("product"))) ui.key = params.get("product")
   if (weeks.includes(params.get("week"))) ui.selected = params.get("week")
+  if (route() === "price")
+    for (const key in priceOptions) if (params.has(key)) setPrice(key, params.get(key))
 }
 function saveLink() {
-  if (!["terminal", "history"].includes(route())) return
+  if (!["terminal", "history", "price"].includes(route())) return
   const p = new URLSearchParams()
   if (ui.key !== "crude") p.set("product", ui.key)
-  if (ui.selected && route() === "terminal") p.set("week", ui.selected)
+  if (ui.selected && route() !== "history") p.set("week", ui.selected)
+  if (route() === "price")
+    for (const key in priceDefaults) if (ui[key] !== priceDefaults[key]) p.set(key, ui[key])
   const next = "#" + route() + (p.toString() ? "?" + p : "")
   if (location.hash !== next) history.replaceState(null, "", next)
 }
@@ -58,7 +99,7 @@ function message(text) {
 function choose(w) {
   if (!weeks.includes(w)) return
   ui.selected = w === weeks[0] ? "" : w
-  if (route() !== "terminal") history.pushState(null, "", "#terminal")
+  if (!["terminal", "price"].includes(route())) history.pushState(null, "", "#terminal")
   ui.expanded = false
   saveLink()
   render(true)
@@ -126,11 +167,12 @@ function keepFocus() {
   const data = Object.entries(el.dataset)[0]
   return data ? "button[data-" + data[0] + '="' + CSS.escape(data[1]) + '"]' : ""
 }
+let unmountPrices
 function render(animate = false) {
   if (!state) return
   const name = route(),
     enter = previousRoute !== name
-  if (name !== "terminal") ui.expanded = false
+  if (enter) ui.expanded = false
   const focus = enter ? "" : keepFocus()
   const positions = enter ? [] : [...view.querySelectorAll(".scroll")].map((el) => el.scrollLeft)
   document.querySelectorAll("nav a").forEach((a) => {
@@ -140,22 +182,33 @@ function render(animate = false) {
   document.title =
     {
       terminal: "Oil inventory terminal",
+      price: "WTI price action",
       history: "Release history",
       calendar: "Release calendar",
       sources: "Data sources",
     }[name] + " — Barrel Matters"
-  document.body.classList.toggle("wide-chart", ui.expanded)
+  document.body.classList.toggle("wide-chart", name === "terminal" && ui.expanded)
+  document.body.classList.toggle("wide-price", name === "price" && ui.expanded)
   resize.disconnect()
+  unmountPrices?.()
+  unmountPrices = null
   const m = model()
+  const prices = name === "price" ? priceModel(m) : null
   view.innerHTML =
-    name === "sources"
-      ? '<div class="row intro">' + title("Data sources", enter) + "</div>" + sources(state)
-      : name === "calendar"
-        ? calendar(m, enter)
-        : name === "history"
-          ? historyPage(m, enter)
-          : terminal(m, enter, enter || animate)
+    name === "price"
+      ? pricePage(m, prices, enter, dateControl(m), instruments(m.key))
+      : name === "sources"
+        ? '<div class="row intro">' + title("Data sources", enter) + "</div>" + sources(state)
+        : name === "calendar"
+          ? calendar(m, enter)
+          : name === "history"
+            ? historyPage(m, enter)
+            : terminal(m, enter, enter || animate)
   previousRoute = name
+  if (name === "price") {
+    unmountPrices = mountPrices(m, prices, choose)
+    saveLink()
+  }
   if (name === "terminal") {
     graph(enter || animate)
     resize.observe($(".graph"))
@@ -178,7 +231,7 @@ function handleData(next) {
   if (first) readLink()
   if (!weeks.includes(ui.selected)) ui.selected = ""
   if (first || newValues || route() === "sources") render(!ui.selected && newValues)
-  if (!first && newValues) message("Inventory data updated")
+  if (!first && newValues) message("Terminal data updated")
   setNextEvent()
 }
 function setNextEvent() {
@@ -199,7 +252,13 @@ setInterval(() => {
 
 function modal(which) {
   $("#modal").innerHTML =
-    which === "report" ? report(model()) : which === "method" ? methodology(true) : shortcuts
+    which === "report"
+      ? report(model())
+      : which === "method"
+        ? methodology(true)
+        : which === "prices"
+          ? priceGuide()
+          : shortcuts
   dialog.showModal()
   dialog.scrollTop = 0
 }
@@ -224,7 +283,7 @@ document.addEventListener("click", (e) => {
     return
   }
   const b = e.target.closest(
-    "button[data-action],[data-key],[data-week],[data-mode],[data-period],[data-kind],[data-filter],[data-side],[data-series],#refresh,#close",
+    "button[data-action],[data-key],[data-week],[data-mode],[data-period],[data-kind],[data-filter],[data-side],[data-series],[data-interval],[data-zoom],[data-study],[data-compare],#refresh,#close",
   )
   if (!b || b.disabled) return
   const d = b.dataset
@@ -232,7 +291,26 @@ document.addEventListener("click", (e) => {
   if (b.id === "close") return dialog.close()
   if (d.action === "keys") return modal("keys")
   if (!state) return
-  if (d.action === "report" || d.action === "method") return modal(d.action)
+  if (["report", "method", "prices"].includes(d.action)) return modal(d.action)
+  if (d.action === "reactions") return downloadReactions(model())
+  if (d.action === "switch-basis") {
+    ui.basis = ui.basis === "hour" ? "release" : "hour"
+    if (ui.basis === "hour") ui.minutes = Math.max(60, ui.minutes)
+    render()
+    return
+  }
+  if (d.interval || d.zoom || d.study || d.compare) {
+    if (d.interval) setPrice("interval", d.interval)
+    if (d.zoom) {
+      setPrice("zoom", d.zoom)
+      if (["api", "eia"].includes(d.zoom)) setPrice("priceSource", d.zoom)
+    }
+    if (d.study) setPrice("study", d.study)
+    if (d.compare) setPrice("priceSource", d.compare)
+    render()
+    if (b.classList.contains("reaction")) $(".candle-panel")?.scrollIntoView({ block: "nearest" })
+    return
+  }
   if (d.action === "csv") {
     if (!exportRows(model())) message("No rows to export")
     return
@@ -263,6 +341,11 @@ document.addEventListener("click", (e) => {
   if (["next", "prev"].includes(d.action)) window.scrollTo(0, 0)
 })
 document.addEventListener("change", (e) => {
+  if (e.target.dataset.price) {
+    setPrice(e.target.dataset.price, e.target.value)
+    render()
+    return
+  }
   if (e.target.id === "week") choose(e.target.value)
   if (e.target.id === "year") {
     ui.year = e.target.value
@@ -285,12 +368,12 @@ document.addEventListener("keydown", (e) => {
     return modal("keys")
   }
   if (e.key.toLowerCase() === "r" && !e.repeat) return refresh(true)
-  if (!state || route() !== "terminal") return
+  if (!state || !["terminal", "price"].includes(route())) return
   if (e.key === "Escape" && ui.expanded) return expand()
   if (e.key.toLowerCase() === "f" && !e.repeat) return expand()
   if (e.key.toLowerCase() === "l") return choose(weeks[0])
   if (/^[1-4]$/.test(e.key)) return product(Object.keys(names)[Number(e.key) - 1])
-  if (e.target.closest(".graph,.scroll")) return
+  if (e.target.closest(".graph,.scroll,.price-graph")) return
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
     e.preventDefault()
     moveWeek(e.key === "ArrowLeft" ? 1 : -1)

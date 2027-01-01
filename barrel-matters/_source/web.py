@@ -8,9 +8,11 @@ from urllib.parse import urlparse
 
 import market
 import watch
+import wti
 
 PUBLIC = Path(__file__).resolve().parent / "public"
 ASSETS = ("index.html", "app.js", "ui.js", "feed.js", "analysis.js", "terminal.js", "graph.js",
+          "price-data.js", "price.js", "price-chart.js", "price.css",
           "style.css", "icon.png", "barrel.webp", "fonts/geist.woff2", "fonts/geist-mono.woff2",
           "fonts/LICENSE.txt")
 FIGURES = ("level", "eia", "api", "apiForecast", "eiaForecast", "surprise", "apiSurprise", "gap")
@@ -61,6 +63,12 @@ def record(row):
         if k.endswith("Date") and date.fromisoformat(v).isoformat() != v:
             raise ValueError("Invalid release date")
         out[k] = v
+    for provider in ("api", "eia"):
+        at = row.get(provider+"At")
+        if at and provider in out and at[:10] == out.get(provider+"Date"):
+            event = datetime.fromisoformat(stamp(at))
+            if event.astimezone(watch.ET).isoformat() == at:
+                out[provider+"At"] = at
     return out
 
 
@@ -119,9 +127,15 @@ def snapshot(state):
         result[source+"Issues"] = [str(v)[:180] for v in state.get(source+"Issues", [])]
     result["marketFeeds"] = {key: {"ok": bool(state.get("marketFeeds", {}).get(key, {}).get("ok"))}
                              for key in market.URLS}
+    if "wti" in state:
+        result["wti"] = wti.snapshot(state["wti"])
     # Ignore moving timestamps for redraws and public commits.
     result["revision"] = hashlib.sha256(encode(result)).hexdigest()[:20]
     result["checked"] = stamp(state["checked"])
+    if "wti" in result:
+        for k in wti.RESOLUTIONS:
+            checked = state["wti"].get(k+"Checked")
+            result["wti"][k+"Checked"] = stamp(checked) if checked else None
     result["eia"] = {"verified": state.get("eia", {}).get("verified")}
     result["apiVerified"] = state.get("apiVerified")
     for key, info in result["marketFeeds"].items():
