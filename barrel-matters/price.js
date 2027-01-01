@@ -1,5 +1,5 @@
-import { icon, btn, number, valid, day, short, fmt, title, seg, link, WTI, tone, names } from "./ui.js?v=89c650ff58b2"
-import { windows, durations, priceModel, thresholds } from "./price-data.js?v=89c650ff58b2"
+import { icon, btn, number, valid, day, short, fmt, title, seg, link, WTI, tone, names } from "./ui.js?v=dbc6a23aa488"
+import { windows, durations, priceModel, thresholds } from "./price-data.js?v=dbc6a23aa488"
 
 export const pct = (v) => (valid(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%" : "—")
 export const quote = (cents) => (valid(cents) ? (cents / 100).toFixed(2) : "—")

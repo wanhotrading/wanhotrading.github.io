@@ -47,6 +47,8 @@ The four-week trend sums four consecutive changes. The five-year mean compares s
 
 GitHub Pages serves a static snapshot updated by a separate collector during release windows. Refresh checks the most recently published copy. Providers and the Pages cache may lag. The Sources view gives last successful checks. A service worker caches the interface for offline use after the first successful load, and the browser stores the last validated figures locally when storage is available.
 
+The published terminal's background sync runs hourly from 10:31 a.m. to 7:31 p.m. New York time, Tuesday through Friday. This covers the normal API check at 4:31 p.m. Tuesday and EIA check at 10:31 a.m. Wednesday. Visible tabs also request a fresh snapshot one minute after each calendar event, taking account of holiday shifts, and retry each minute for the first 15 minutes if the figures are missing. Collection and publication take time. One-hour prices become available only after the complete trading window and the provider delay.
+
 ## Run locally
 
 Run these commands from the source directory containing `watch.py`. Use Linux, Python 3.10+, system time zones, curl and Poppler's `pdftotext`. The regular collector requires no Python packages or API keys.

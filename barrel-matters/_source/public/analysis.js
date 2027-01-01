@@ -375,7 +375,7 @@ export function sources(state) {
     "<p>WTI uses completed, delayed futures bars. Historical comparisons require a reported figure, a dated release time and complete prices over the selected window. The timing for older releases comes from public market calendars. API times are approximate. A comparison with API requires API to precede EIA for the same reporting Friday.</p>" +
     "<h3>Updates</h3><p>" +
     (isStatic
-      ? "This site reads a published snapshot. Refresh checks for a newer copy. The collector publishes new reports, corrections and completed price bars during release windows. Public sources and publication can lag."
+      ? "The scheduled collector checks hourly on Tuesday through Friday from 10:31 a.m. through 7:31 p.m. New York time. This includes Tuesday at 4:31 p.m. for API and Wednesday at 10:31 a.m. for EIA. A visible tab checks one minute after each scheduled release and retries while figures are pending. Sources and publication can lag."
       : "While running, this server checks approximately every minute for 30 minutes after scheduled releases and every 30 minutes otherwise. Refresh requests another source check.") +
     "</p>" +
     "<p>The source table shows the most recent successful checks in this copy. A successful check does not guarantee a new release. All times follow New York local time.</p>" +

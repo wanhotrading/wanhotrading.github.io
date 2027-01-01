@@ -1,6 +1,6 @@
-import { $, day, fmt, number, tone, palette, short } from "./ui.js?v=89c650ff58b2"
-import { pct, quote, clock, categories } from "./price.js?v=89c650ff58b2"
-import { median } from "./price-data.js?v=89c650ff58b2"
+import { $, day, fmt, number, tone, palette, short } from "./ui.js?v=dbc6a23aa488"
+import { pct, quote, clock, categories } from "./price.js?v=dbc6a23aa488"
+import { median } from "./price-data.js?v=dbc6a23aa488"
 
 const muted = "#aaaab2",
   axis = "#424248",

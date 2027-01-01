@@ -95,6 +95,31 @@ export function due(state, at = Date.now()) {
     return last && !valid(state.book[last.week]?.crude?.[source])
   })
 }
+// Calendar stamps are New York instants with explicit UTC offsets. Anchor the
+// active tab to one minute after the planned release, even across DST and
+// holiday shifts. A scheduled check is never evidence of a published report.
+export function releaseCheck(state, now = Date.now()) {
+  const minute = 60000
+  let next = Infinity
+  const pending = []
+  let fresh = false
+  if (state) {
+    for (const source of ["api", "eia"]) {
+      for (const row of state[source + "Calendar"]) {
+        const when = Date.parse(row.at)
+        const age = now - when
+        if (age < minute) next = Math.min(next, when + minute)
+        if (age < 0 || age >= 15 * minute) continue
+        if (age >= minute) fresh = true
+        if (valid(state.book[row.week]?.crude?.[source])) continue
+        pending.push(source.toUpperCase())
+        // Pages may publish the updated snapshot a few minutes after collection.
+        next = Math.min(next, when + (Math.floor(age / minute) + 1) * minute)
+      }
+    }
+  }
+  return { pending, next, fresh }
+}
 export function status(state, offline) {
   const error = $("#error"),
     stamp = $("#checked"),
@@ -109,6 +134,7 @@ export function status(state, offline) {
         '<span>Couldn’t load inventory data. Retrying automatically.</span><button class="link" data-action="retry">Retry</button>'
     return
   }
+  const { pending } = releaseCheck(state)
   const missed = due(state),
     age = Date.now() - Date.parse(state.checked)
   const failed =
@@ -131,14 +157,16 @@ export function status(state, offline) {
       " at " +
       time(state.checked) +
       '.</span><button class="link" data-action="retry">Retry</button>'
-  } else if (failed || missed.length || stale) {
-    const message = missed.length
-      ? "Awaiting " +
-        missed.map((k) => k.toUpperCase()).join(" and ") +
-        " crude data. Showing the most recent available figures."
-      : stale
-        ? "This copy may be out of date. Last checked " + day(state.checked) + "."
-        : "Some sources could not be checked. Last available observations retained."
+  } else if (pending.length || failed || missed.length || stale) {
+    const message = pending.length
+      ? "Checking for the " + pending.join(" and ") + " release. Showing the latest published figures."
+      : missed.length
+        ? "Awaiting " +
+          missed.map((k) => k.toUpperCase()).join(" and ") +
+          " crude data. Showing the most recent available figures."
+        : stale
+          ? "This copy may be out of date. Last checked " + day(state.checked) + "."
+          : "Some sources could not be checked. Last available observations retained."
     notice.innerHTML =
       icon("info") + "<span>" + message + '</span><a class="link" href="#sources">Sources</a>'
     notice.hidden = location.hash.split("?")[0] === "#sources"
@@ -159,7 +187,9 @@ export function connect(onData, onMessage) {
       : isStatic
         ? 120000
         : 30000
-    timer = setTimeout(() => load(), delay)
+    const now = Date.now()
+    const next = releaseCheck(state, now).next
+    timer = setTimeout(() => load(), Math.min(delay, next - now))
   }
   async function load(force = false) {
     if (busy) return
@@ -172,7 +202,9 @@ export function connect(onData, onMessage) {
     try {
       const usePost = force && !isStatic
       const url = new URL(usePost ? "refresh" : endpoint, document.baseURI)
-      if (isStatic && force) url.searchParams.set("v", Math.floor(Date.now() / 60000))
+      const now = Date.now()
+      if (isStatic && (force || releaseCheck(state, now).fresh))
+        url.searchParams.set("v", Math.floor(now / 60000))
       const resp = await fetch(url, {
         cache: "no-cache",
         signal: abort.signal,

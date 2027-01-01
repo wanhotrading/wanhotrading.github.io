@@ -2,9 +2,9 @@
 // by the page and never placed in the service worker cache.
 const root = new URL("./", self.location)
 const prefix = "barrel-matters:" + root.pathname + ":"
-const cacheName = prefix + "89c650ff58b2"
+const cacheName = prefix + "dbc6a23aa488"
 const index = new URL("index.html", root).href
-const paths = new Set(["app.js?v=89c650ff58b2", "ui.js?v=89c650ff58b2", "feed.js?v=89c650ff58b2", "analysis.js?v=89c650ff58b2", "terminal.js?v=89c650ff58b2", "graph.js?v=89c650ff58b2", "price-data.js?v=89c650ff58b2", "price.js?v=89c650ff58b2", "price-chart.js?v=89c650ff58b2", "price.css?v=89c650ff58b2", "style.css?v=89c650ff58b2", "icon.png?v=89c650ff58b2", "barrel.webp?v=89c650ff58b2", "fonts/geist.woff2?v=89c650ff58b2", "fonts/geist-mono.woff2?v=89c650ff58b2"].map((name) => new URL(name, root).href))
+const paths = new Set(["app.js?v=dbc6a23aa488", "ui.js?v=dbc6a23aa488", "feed.js?v=dbc6a23aa488", "analysis.js?v=dbc6a23aa488", "terminal.js?v=dbc6a23aa488", "graph.js?v=dbc6a23aa488", "price-data.js?v=dbc6a23aa488", "price.js?v=dbc6a23aa488", "price-chart.js?v=dbc6a23aa488", "price.css?v=dbc6a23aa488", "style.css?v=dbc6a23aa488", "icon.png?v=dbc6a23aa488", "barrel.webp?v=dbc6a23aa488", "fonts/geist.woff2?v=dbc6a23aa488", "fonts/geist-mono.woff2?v=dbc6a23aa488"].map((name) => new URL(name, root).href))
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

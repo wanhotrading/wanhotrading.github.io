@@ -1,4 +1,4 @@
-import { $, icon, btn, seg, palette, day, short, fmt, valid, number, tone } from "./ui.js?v=89c650ff58b2"
+import { $, icon, btn, seg, palette, day, short, fmt, valid, number, tone } from "./ui.js?v=dbc6a23aa488"
 
 export const modes = {
   change: "Weekly change",

@@ -18,10 +18,10 @@ import {
   numeric,
   seg,
   shift,
-} from "./ui.js?v=89c650ff58b2"
-import { spark, chartPanel } from "./graph.js?v=89c650ff58b2"
-import { insights } from "./analysis.js?v=89c650ff58b2"
-import { priceStrip } from "./price.js?v=89c650ff58b2"
+} from "./ui.js?v=dbc6a23aa488"
+import { spark, chartPanel } from "./graph.js?v=dbc6a23aa488"
+import { insights } from "./analysis.js?v=dbc6a23aa488"
+import { priceStrip } from "./price.js?v=dbc6a23aa488"
 
 export function instruments(key) {
   return (

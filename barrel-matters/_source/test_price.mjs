@@ -193,3 +193,43 @@ test("client validation rejects broken prices and accepts pre-chart snapshots", 
   assert.ok(!isTape({ ...p, hourly: [[t, 7000, 7020, 6990, 7001]] }))
   assert.ok(!isTape({ ...p, quarter: [[t, 7000, 6900, 6990, 7001]] }))
 })
+
+test("an open tab checks one minute after publication in New York, including holiday and DST changes", async () => {
+  globalThis.document = {
+    documentElement: { dataset: { feed: "data.json" } },
+    baseURI: "https://example.org/terminal/",
+  }
+  try {
+    const { releaseCheck } = await import("./public/feed.js")
+    for (const [source, atIso, checkUtc] of [
+      ["api", "2027-01-05T16:30:00-05:00", "2027-01-05T21:31:00Z"],
+      ["eia", "2027-01-06T10:30:00-05:00", "2027-01-06T15:31:00Z"],
+      ["eia", "2027-01-21T12:00:00-05:00", "2027-01-21T17:01:00Z"],
+      ["eia", "2027-03-17T10:30:00-04:00", "2027-03-17T14:31:00Z"],
+    ]) {
+      const data = { apiCalendar: [], eiaCalendar: [], book: {} }
+      data[source + "Calendar"].push({ at: atIso, week })
+      const when = Date.parse(atIso)
+      assert.deepEqual(releaseCheck(data, when - 12000), {
+        next: Date.parse(checkUtc),
+        fresh: false,
+        pending: [],
+      })
+      assert.deepEqual(releaseCheck(data, when + 4000), {
+        next: Date.parse(checkUtc),
+        fresh: false,
+        pending: [source.toUpperCase()],
+      })
+      assert.deepEqual(releaseCheck(data, when + 60000), {
+        next: when + 120000,
+        fresh: true,
+        pending: [source.toUpperCase()],
+      })
+      data.book[week] = { crude: { [source]: 0 } }
+      assert.deepEqual(releaseCheck(data, when + 60000), { next: Infinity, fresh: true, pending: [] })
+      assert.deepEqual(releaseCheck(data, when + 960000), { next: Infinity, fresh: false, pending: [] })
+    }
+  } finally {
+    delete globalThis.document
+  }
+})
